@@ -1,0 +1,502 @@
+
+/* =========================================
+   MERCALOOP REGISTRATION PAGE
+========================================= */
+
+.ml-register-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  background: #f7f8fc;
+  color: #172033;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* LEFT VISUAL PANEL */
+
+.ml-register-visual {
+  min-height: 100vh;
+  padding: 42px 8%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  background:
+    radial-gradient(at 15% 15%, #38bdf83d, transparent 38%),
+    radial-gradient(at 90% 85%, #8b5cf64d, transparent 40%),
+    linear-gradient(145deg, #101c3c 0%, #172c57 48%, #10172f 100%);
+}
+
+.ml-register-visual::before,
+.ml-register-visual::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid #ffffff1a;
+  border-radius: 50%;
+}
+
+.ml-register-visual::before {
+  width: 440px;
+  height: 440px;
+  top: 15%;
+  right: -190px;
+  box-shadow:
+    0 0 0 35px #ffffff06,
+    0 0 0 70px #ffffff05;
+}
+
+.ml-register-visual::after {
+  width: 280px;
+  height: 280px;
+  bottom: 8%;
+  left: -170px;
+  box-shadow:
+    0 0 0 35px #ffffff06,
+    0 0 0 70px #ffffff05;
+}
+
+.ml-register-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  color: inherit;
+  text-decoration: none;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  position: relative;
+  z-index: 2;
+}
+
+.ml-register-brand-mark {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #ffffff;
+  font-size: 23px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #38bdf8, #6366f1);
+  box-shadow: 0 8px 24px #38bdf83d;
+}
+
+.ml-register-visual-content {
+  max-width: 540px;
+  position: relative;
+  z-index: 2;
+  margin: 65px auto;
+}
+
+.ml-register-eyebrow {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: #647dfb;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.ml-register-visual .ml-register-eyebrow {
+  color: #7dd3fc;
+}
+
+.ml-register-visual-content h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(38px, 4.3vw, 62px);
+  line-height: 1.12;
+  letter-spacing: -2.5px;
+  font-weight: 800;
+}
+
+.ml-register-visual-content h1 span {
+  color: #7dd3fc;
+}
+
+.ml-register-visual-content > p {
+  max-width: 430px;
+  margin: 25px 0 36px;
+  color: #c3cee3;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.ml-register-features {
+  display: grid;
+  gap: 15px;
+}
+
+.ml-register-features > div {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: #e3eaf8;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ml-register-feature-number {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff2b;
+  border-radius: 10px;
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ml-register-visual-footer {
+  position: relative;
+  z-index: 2;
+  color: #8291b0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+/* RIGHT FORM PANEL */
+
+.ml-register-form-panel {
+  min-height: 100vh;
+  padding: 55px 7%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+}
+
+.ml-register-container {
+  width: 100%;
+  max-width: 510px;
+  margin: auto;
+}
+
+.ml-register-mobile-brand {
+  display: none;
+}
+
+.ml-register-heading {
+  margin-bottom: 28px;
+}
+
+.ml-register-heading h2 {
+  margin: 0 0 11px;
+  color: #172033;
+  font-size: 35px;
+  line-height: 1.2;
+  letter-spacing: -1.4px;
+  font-weight: 800;
+}
+
+.ml-register-heading p {
+  margin: 0;
+  color: #778197;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* ACCOUNT TYPE SELECTOR */
+
+.ml-register-account-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.ml-register-account-option {
+  min-height: 76px;
+  padding: 15px 17px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  text-align: left;
+  border: 1px solid #e2e6ef;
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.ml-register-account-option:hover {
+  border-color: #a5b4fc;
+  background: #f8faff;
+}
+
+.ml-register-account-option.active {
+  border-color: #6366f1;
+  background: #f2f3ff;
+  box-shadow: 0 0 0 3px #6366f114;
+}
+
+.ml-register-option-title {
+  color: #202b42;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.ml-register-option-description {
+  color: #8790a3;
+  font-size: 12px;
+}
+
+/* FORM FIELDS */
+
+.ml-register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.ml-register-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ml-register-field label {
+  color: #303b50;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ml-register-optional {
+  color: #98a1b1;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.ml-register-field input,
+.ml-register-field select,
+.ml-register-field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 14px;
+  outline: none;
+  border: 1px solid #e1e5ed;
+  border-radius: 9px;
+  color: #202b42;
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.ml-register-field textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.ml-register-field input::placeholder,
+.ml-register-field textarea::placeholder {
+  color: #a5adbb;
+}
+
+.ml-register-field input:focus,
+.ml-register-field select:focus,
+.ml-register-field textarea:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px #6366f11a;
+}
+
+.ml-register-field input:disabled,
+.ml-register-field select:disabled,
+.ml-register-field textarea:disabled {
+  cursor: not-allowed;
+  background: #f5f6f9;
+}
+
+/* RESELLER SECTION */
+
+.ml-register-reseller-section {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding-top: 23px;
+  border-top: 1px solid #edf0f5;
+}
+
+.ml-register-section-heading h3 {
+  margin: 0 0 7px;
+  color: #202b42;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.ml-register-section-heading p {
+  margin: 0;
+  color: #8790a3;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.ml-register-field-note {
+  color: #dc4545;
+  font-size: 11px;
+}
+
+.ml-register-notice {
+  padding: 14px 15px;
+  border: 1px solid #dce7ff;
+  border-radius: 9px;
+  color: #435a86;
+  background: #f2f6ff;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* MESSAGES */
+
+.ml-register-error,
+.ml-register-success {
+  padding: 13px 15px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ml-register-error {
+  border: 1px solid #fecaca;
+  color: #b42318;
+  background: #fff1f1;
+}
+
+.ml-register-success {
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  background: #f0fdf4;
+}
+
+/* SUBMIT BUTTON */
+
+.ml-register-submit {
+  width: 100%;
+  min-height: 51px;
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: none;
+  border-radius: 10px;
+  color: #ffffff;
+  background: linear-gradient(110deg, #4f46e5, #6366f1);
+  box-shadow: 0 8px 20px #6366f12e;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.ml-register-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 25px #6366f14a;
+}
+
+.ml-register-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.ml-register-submit span {
+  font-size: 19px;
+}
+
+.ml-register-terms {
+  margin: 0;
+  color: #9aa2b1;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.ml-register-login {
+  margin: 25px 0 0;
+  color: #8790a3;
+  text-align: center;
+  font-size: 12px;
+}
+
+.ml-register-login a {
+  color: #514be1;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.ml-register-login a:hover {
+  text-decoration: underline;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 1000px) {
+  .ml-register-page {
+    grid-template-columns: 0.8fr 1.2fr;
+  }
+
+  .ml-register-visual {
+    padding: 35px 7%;
+  }
+
+  .ml-register-visual-content h1 {
+    font-size: 43px;
+  }
+
+  .ml-register-form-panel {
+    padding: 45px 6%;
+  }
+}
+
+@media (max-width: 760px) {
+  .ml-register-page {
+    display: block;
+  }
+
+  .ml-register-visual {
+    display: none;
+  }
+
+  .ml-register-form-panel {
+    min-height: 100vh;
+    padding: 30px 22px;
+    align-items: flex-start;
+  }
+
+  .ml-register-container {
+    max-width: 520px;
+  }
+
+  .ml-register-mobile-brand {
+    display: block;
+    margin-bottom: 38px;
+    color: #172033;
+  }
+
+  .ml-register-heading h2 {
+    font-size: 31px;
+  }
+}
+
+@media (max-width: 420px) {
+  .ml-register-form-panel {
+    padding: 25px 17px;
+  }
+
+  .ml-register-account-option {
+    padding: 13px;
+  }
+
+  .ml-register-heading h2 {
+    font-size: 28px;
+  }
+}

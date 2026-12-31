@@ -1,9 +1,12 @@
+# MercaLoop — Database Schema and Implementation Plan
 
-# MercaLoop — Proposed Database Schema
-
-**Status:** Revised conceptual schema for the prepaid reseller-entitlement model and manual local partner-store fulfilment. This is a proposed database design, not an applied schema or migration.
+**Status:** Revised database design aligned with the prepaid reseller-entitlement model, manual partner-store fulfilment, wallet accounting and financial approval workflows.
 
 **Updated:** 26 November 2026
+
+**Implementation status:** Seven migrations have been applied and verified in the MercaLoop Supabase database. The implemented database foundation contains 26 tables. The remaining tables and workflows in this document are planned and must not be treated as implemented.
+
+---
 
 ## 1. Database principles
 
@@ -13,324 +16,872 @@
 - Store timestamps in UTC.
 - Add `created_at` and `updated_at` where relevant. Preserve immutable historical snapshots for prices and financial events.
 - Use foreign keys, unique constraints, check constraints and indexes for data integrity.
-- All financial, reseller-entitlement, partner-stock, reservation and settlement mutations must be transactional and idempotent.
+- All financial, reseller-entitlement, reservation and settlement mutations must be transactional and idempotent.
 - Use soft deactivation for users, products, partners and configurations when historical references must remain valid.
 - Never cascade-delete financial ledger history.
 - **Critical separation:** Reseller prepaid selling entitlements are not physical partner-store stock. Never combine these into one quantity or imply that the reseller physically possesses the products.
+- Financial approvals must be enforced by the NestJS backend. Hiding buttons in the admin interface is not sufficient authorization.
+- Posted ledger transactions and completed entitlement movements must be immutable.
+- Every sensitive financial action must have an auditable record.
 
-## 2. Identity and access
+## 2. Current implementation status
 
-### `profiles`
+### 2.1 Implemented database migrations
 
-- `id` UUID primary key, references Supabase `auth.users.id`.
-- `uid` unique, immutable, human-readable MercaLoop identifier.
-- `display_name`, `phone`, `country_code`, `status`.
-- `created_at`, `updated_at`.
+The following seven migrations have already been generated, manually applied through Supabase SQL Editor and verified.
 
-### `roles`, `permissions`, `role_permissions`, `user_roles`
+| Migration | Main purpose | Status |
+|---|---|---|
+| `0000_young_hiroim.sql` | Identity, profiles, roles, permissions, shops and admin audit logs | Applied |
+| `0001_greedy_trish_tilby.sql` | Countries, serviceability and partner stores/locations | Applied |
+| `0002_purple_mathemanic.sql` | Brands, categories, products, variants and images | Applied |
+| `0003_melted_thunderball.sql` | Manual partner product availability | Applied |
+| `0004_yummy_jamie_braddock.sql` | Country-specific product variant prices | Applied |
+| `0005_material_vanisher.sql` | Reseller entitlement purchases, purchase items, lots and movements | Applied |
+| `0006_lonely_scalphunter.sql` | Financial accounts, wallets and immutable ledger | Applied |
 
-- Define super administrator, admin/operations staff, reseller and customer roles.
-- A partner-store owner/contact is not required to have a MercaLoop platform account in the MVP.
-- A user may have multiple roles only if explicitly permitted by the product rules.
-- Enforce permissions in the NestJS backend.
-- If Supabase Row Level Security (RLS) is used, its policies must complement, not replace, server-side authorization.
+These migrations created the following 26 tables:
 
-### `admin_audit_logs`
+**Identity and shops**
+- `profiles`
+- `roles`
+- `permissions`
+- `role_permissions`
+- `user_roles`
+- `shops`
+- `admin_audit_logs`
 
-- Actor user, action, target type and ID, timestamp, request/correlation ID, safe before/after metadata and reason.
-- Never store passwords, tokens, private keys or other secrets in audit metadata.
-- Record sensitive administrative operations such as deposit approvals, wallet adjustments, payment verification, delivery confirmations and settlement approvals.
+**Countries and partner network**
+- `countries`
+- `country_serviceability`
+- `partner_stores`
+- `partner_store_locations`
 
-## 3. Shops, countries and partner network
+**Product catalogue**
+- `brands`
+- `categories`
+- `products`
+- `product_variants`
+- `product_images`
 
-### `shops`
+**Partner availability and pricing**
+- `partner_product_availability`
+- `product_variant_country_prices`
+
+**Reseller entitlements**
+- `reseller_entitlement_purchases`
+- `reseller_entitlement_purchase_items`
+- `reseller_entitlement_lots`
+- `reseller_entitlement_movements`
+
+**Wallet and accounting**
+- `financial_accounts`
+- `wallet_accounts`
+- `ledger_transactions`
+- `ledger_entries`
+
+### 2.2 Implemented database protections
+
+The database already includes important protections:
+
+- Custom protection for immutable ledger transactions and entries.
+- Ledger posting validation requiring at least two entries and balanced, nonzero debit and credit totals.
+- Protection against editing or deleting entitlement movement records.
+- Validation of entitlement lot creation against completed purchases.
+- Unique constraints and indexes for important records.
+- A custom foreign key from `profiles.id` to Supabase `auth.users.id`.
+
+The existing ledger and entitlement triggers have been verified as enabled.
+
+Important distinctions:
+
+- The Drizzle schema describes the tables and ordinary constraints, but some custom SQL protections are maintained separately in the applied migrations.
+- The custom `profiles.id` foreign key to `auth.users.id` is maintained through SQL and is not represented as an ordinary Drizzle reference.
+- The current schema does not establish every business rule described in this document. Some require backend services, additional database constraints or triggers.
+- A unique constraint on `profiles.uid` exists, but immutability of that value still needs an explicit database or backend safeguard.
+- The current price constraints prevent duplicate effective start times and multiple open-ended prices for a variant/country. They do not independently guarantee that all effective date periods are non-overlapping.
+
+### 2.3 Important implementation distinction
+
+The following are not yet complete just because their underlying tables or foundations exist:
+
+- Full deposit approval and wallet funding workflows.
+- Complete entitlement purchase integration with wallet debits.
+- Entitlement reservation and consumption services.
+- Customer orders and payments.
+- Delivery verification and settlement calculations.
+- Manual reseller settlement approvals.
+- Manual partner payment approvals.
+- Manual customer refund approvals.
+- Complete financial audit and authorization workflows.
+- Production authentication, authorization and Row Level Security policies.
+
+Do not create duplicate versions of tables that already exist. Review the current Drizzle schema and applied migrations before designing any new migration.
+
+---
+
+## 3. Identity and access
+
+### `profiles` — Implemented
+
+Actual fields:
+
+- `id` UUID primary key, references Supabase `auth.users.id` through the custom SQL foreign key.
+- `uid` unique, required, human-readable MercaLoop identifier.
+- `display_name`.
+- `phone`.
+- `country_code`.
+- `status`.
+- `created_at`.
+- `updated_at`.
+
+The current database has a unique constraint on `uid`.
+
+**Future safeguard:** The application or database must prevent unauthorized changes to an established MercaLoop UID. The current Drizzle schema does not independently enforce UID immutability.
+
+### `roles`, `permissions`, `role_permissions`, `user_roles` — Implemented
+
+Roles and permissions are stored separately.
+
+Actual structures:
+
+**`roles`**
+- `id`
+- `name`
+- `slug`
+- `description`
+- `is_system_role`
+- `created_at`
+
+**`permissions`**
+- `id`
+- `name`
+- `permission_key`
+- `description`
+- `created_at`
+
+**`role_permissions`**
+- `role_id`
+- `permission_id`
+- `created_at`
+
+**`user_roles`**
+- `user_id`
+- `role_id`
+- `assigned_at`
+- `assigned_by`
+
+The platform needs these role categories:
+
+- Super Admin.
+- Admin and operations staff.
+- Reseller.
+- Customer.
+
+A partner-store owner/contact does not need a MercaLoop platform account in the MVP.
+
+A user may have multiple roles only when explicitly permitted by product rules.
+
+**Super Admin responsibilities:**
+
+- Manage administrative users.
+- Assign and revoke administrative roles.
+- Assign and revoke individual financial approval permissions.
+- Control which authorized administrators can perform sensitive financial actions.
+- Review financial audit history.
+
+**Important:** A normal Admin role must not automatically grant every financial approval permission.
+
+### 3.1 Separate financial permissions
+
+The following permissions must be independent of one another:
+
+| Permission | Allowed action |
+|---|---|
+| Partner Payment Approval | Approve payments owed to partners |
+| Reseller Settlement Approval | Approve reseller wallet settlements |
+| Customer Refund Approval | Approve customer refunds |
+
+Additional permissions will be required for other sensitive actions, including:
+
+- Deposit verification and approval.
+- Wallet adjustments.
+- Payment investigation and verification.
+- Settlement holds and rejections.
+- Other financial configuration and administrative actions.
+
+The exact permission records and identifiers must be defined when implementing the authorization workflow. Do not assume that one financial permission grants another.
+
+**Authorization requirements:**
+
+- Super Admin controls who receives each permission.
+- Permissions must be checked on the server for every protected action.
+- A user cannot approve their own financial action unless a separately approved policy explicitly allows it.
+- The frontend must not be treated as the security boundary.
+- Unauthorized actions must be rejected and recorded where appropriate.
+
+### `admin_audit_logs` — Implemented, with future extensions as required
+
+Actual fields:
+
+- `id`
+- `actor_user_id`
+- `action`
+- `target_type`
+- `target_id`
+- `request_id`
+- `before_data`
+- `after_data`
+- `reason`
+- `created_at`
+
+The current table supports basic administrative audit records.
+
+The audit system must also record, through appropriate structured fields or safe metadata:
+
+- Acting admin/user ID.
+- Action.
+- Target type and target ID.
+- Timestamp.
+- Request/correlation ID where available.
+- Safe before/after metadata.
+- Reason.
+- Related order, settlement, payment, refund or transaction reference where applicable.
+- Relevant amount and currency for financial operations.
+
+Every sensitive financial action must record who performed it, what happened, when it happened and why.
+
+Never store passwords, tokens, private keys, seed phrases or other secrets in audit metadata.
+
+Additional fields or related audit records may be required when financial workflows are implemented. Do not assume they already exist.
+
+---
+
+## 4. Shops, countries and partner network
+
+### `shops` — Implemented
+
+Actual fields:
 
 - `id` UUID primary key.
 - `owner_user_id` references `profiles.id`.
-- Unique normalized `slug`.
-- `name`, `status`.
-- Storefront configuration and supported settings.
-- MVP constraint: one shop per reseller unless multiple shops are explicitly approved later.
-- `created_at`, `updated_at`.
+- `slug` unique.
+- `name`.
+- `status`.
+- `storefront_config`.
+- `created_at`.
+- `updated_at`.
 
-### `countries`, `serviceable_destinations`
+The current schema enforces one shop per owner through a unique constraint on `owner_user_id`.
 
-- Country ISO code, display name and enablement status.
-- Optional regions, cities and postal zones.
-- Admin-configured destination coverage and delivery availability.
-- A destination must not be enabled merely because the website is accessible there.
-- Checkout must validate destination serviceability before accepting an order.
+The slug has a unique constraint. Normalization rules, such as converting to lowercase and removing invalid characters, must be enforced by the application or an additional database safeguard.
 
-### `partner_stores`
+MVP constraint: one shop per reseller unless multiple shops are explicitly approved later.
+
+### `countries`, `country_serviceability` — Implemented
+
+**`countries`** contains:
+
+- `id`
+- `iso2_code`
+- `iso3_code`
+- `name`
+- `created_at`
+- `updated_at`
+
+**`country_serviceability`** contains:
+
+- `id`
+- `country_id`
+- `status`
+- `notes`
+- `updated_by`
+- `created_at`
+- `updated_at`
+
+The database supports:
+
+- Country ISO codes.
+- Display name.
+- Enablement and serviceability status.
+- Admin-configured destination coverage.
+
+Optional future extensions may include regions, cities and postal zones.
+
+A destination must not be enabled merely because the website is accessible there.
+
+Checkout must validate destination serviceability before accepting an order.
+
+### `partner_stores`, `partner_store_locations` — Implemented
+
+Partner stores are independent local businesses owned by friends, family or other approved partners.
+
+**`partner_stores` actual fields:**
+
+- `id`
+- `name`
+- `slug`
+- `business_name`
+- `status`
+- `internal_notes`
+- `created_at`
+- `updated_at`
+
+**`partner_store_locations` actual fields:**
+
+- `id`
+- `partner_store_id`
+- `country_id`
+- `location_name`
+- `address_line_1`
+- `address_line_2`
+- `city`
+- `region`
+- `postal_code`
+- `contact_name`
+- `contact_phone`
+- `contact_email`
+- `is_primary`
+- `status`
+- `internal_notes`
+- `created_at`
+- `updated_at`
+
+The database supports multiple locations per partner store and a partial unique index allowing only one primary location per partner store.
+
+Private addresses and location information must be restricted to authorized operations staff.
+
+Operating schedules, delivery instructions and additional partner contact management may be added later if required.
+
+### Planned: `partner_contacts`
 
 - `id` UUID primary key.
-- Store/business name, display name, status and internal notes.
-- Created and updated timestamps.
-- Represents an independent local store owned by a friend, family member or another approved partner.
-- This is an admin-managed business record, not necessarily a MercaLoop user account.
+- `partner_store_id` reference.
+- Optional `partner_store_location_id` reference.
+- Contact name, phone and email.
+- Preferred contact method.
+- Status and internal notes.
 
-### `partner_store_locations`
+Access must be restricted to authorized operations/admin staff.
 
-- `id` UUID primary key.
-- `partner_store_id` references `partner_stores.id`.
-- Country, region/city, address, postal coverage and status.
-- Operating and delivery notes.
-- A partner may have multiple stores or locations.
-- Store addresses and location information are private and restricted to authorized operations staff.
+The current location table already contains basic contact fields. Create a separate contact table only if multiple contacts or independent contact management are actually required.
 
-### `partner_contacts`
+### `partner_product_availability` — Implemented
 
-- `id` UUID primary key.
-- `partner_store_id` references `partner_stores.id`.
-- Optional `partner_store_location_id` references `partner_store_locations.id`.
-- Contact name, phone, email, preferred contact method, status and internal notes.
-- Access restricted to authorized operations/admin staff.
+Actual fields:
 
-### `partner_product_availability`
+- `id`
+- `partner_store_location_id`
+- `product_variant_id`
+- `status`
+- `last_checked_at`
+- `last_checked_by`
+- `internal_notes`
+- `created_at`
+- `updated_at`
 
-- `id` UUID primary key.
-- `partner_store_location_id` references `partner_store_locations.id`.
-- `product_variant_id` references `product_variants.id`.
-- Reported quantity, nullable if the partner only confirms availability.
-- Availability status.
-- Partner-reported timestamp.
-- Last admin-verified timestamp and verifying admin.
-- Notes.
-- Use either a unique active availability record per location/variant or explicit dated availability snapshots.
-- Partner-reported quantities are informational and may become stale.
-- They are not live API data and must not be treated as guaranteed physical stock.
-- Manual, order-specific confirmation is required before fulfilment is committed.
+The status values are:
+
+- `unverified`
+- `available`
+- `limited`
+- `unavailable`
+- `confirmation_required`
+
+Important distinctions:
+
+- There is no reported quantity field in the current table.
+- `last_checked_at` is a single timestamp, not separate partner-reported and admin-verified timestamps.
+- `last_checked_by` identifies the profile recorded as the checker.
+- The table does not independently record a full availability history.
+
+Partner availability information is manually maintained and may become stale.
+
+It is not live API data and must not be treated as guaranteed physical stock.
+
+Manual, order-specific confirmation is required before fulfilment is committed.
+
+If quantity reporting or a detailed verification history becomes necessary, review the existing design before adding fields or a related history table.
 
 ### Optional future: `partner_stock_movements`
 
-- Add only if MercaLoop decides to maintain a formal physical stock ledger for partner locations.
-- Keep this separate from reseller entitlement movements.
-- Do not automatically decrement partner-store stock in the MVP without a reliable partner confirmation process.
+Add only if MercaLoop decides to maintain a formal physical stock ledger for partner locations.
 
-## 4. Central product catalogue
+Keep it completely separate from reseller entitlement movements.
 
-### `categories`
+Do not automatically decrement partner-store stock in the MVP without a reliable partner confirmation process.
 
-- `id` UUID primary key.
-- `name`, `slug`.
-- Optional parent category.
-- `status`, sort order.
-- Created and updated timestamps.
+---
 
-### `products`
+## 5. Central product catalogue
 
-- `id` UUID primary key.
-- `category_id` references `categories.id`.
-- `name`, `slug`, `description`.
-- Brand/model fields and product status.
-- Created and updated timestamps.
+### `brands`, `categories`, `products`, `product_variants`, `product_images` — Implemented
 
-### `product_variants`
+The existing catalogue supports:
 
-- `id` UUID primary key.
-- `product_id` references `products.id`.
-- Unique SKU where required.
-- Variant attributes, status.
-- Created and updated timestamps.
+- Brands.
+- Product categories and optional parent categories.
+- Products and descriptions.
+- Product variants and SKUs.
+- Product and variant images.
+- Status and timestamps.
 
-### `product_images`
+Important relationships:
 
-- `id` UUID primary key.
-- Product/variant reference.
-- Storage path, alt text and sort order.
-- Created and updated timestamps.
+- Products reference categories.
+- Products may reference brands.
+- Variants reference products.
+- Images reference products and may optionally reference a variant.
 
-### `catalogue_prices`
+Future application safeguards must prevent:
 
-- `id` UUID primary key.
-- `product_variant_id` references `product_variants.id`.
-- Wholesale price and currency.
-- Initial reseller wallet currency: USDT.
-- Effective period and status.
-- Historical reseller inventory purchase lots must preserve the actual unit wholesale price paid.
+- Circular category hierarchies.
+- Invalid product/variant relationships.
+- Images being attached to unrelated products or variants.
+- Duplicate SKUs where uniqueness is required.
+
+The current database has a unique SKU constraint and a partial unique index for one default variant per product.
+
+### `product_variant_country_prices` — Implemented
+
+This table stores country-specific product variant prices in USDT.
+
+Actual fields:
+
+- `id`
+- `product_variant_id`
+- `country_id`
+- `price_usdt`
+- `effective_from`
+- `effective_until`
+- `created_by`
+- `created_at`
+- `internal_notes`
+
+Price records have effective periods and historical records must be preserved.
+
+The current database includes:
+
+- Positive price validation.
+- Effective end date must be later than the start date when supplied.
+- Unique effective start time for a product variant and country.
+- A partial unique index allowing only one open-ended price for a product variant and country.
+
+Rules:
+
+- Historical reseller purchase lots must preserve the actual wholesale unit price paid.
 - Future catalogue price changes must never rewrite historical purchase costs.
+- The backend must prevent overlapping effective price periods.
+- When creating a new open-ended price, the previous open-ended price must be closed safely within a transaction.
+- Never delete historical price records simply because a new price becomes active.
 
-## 5. Reseller prepaid inventory entitlements
+**Important:** The current unique indexes do not independently prevent every possible overlap between effective date ranges. Add transactional application checks and, if appropriate, a database exclusion constraint or equivalent protection before production pricing workflows.
+
+---
+
+## 6. Reseller prepaid inventory entitlements
 
 The reseller prepays for the commercial right and quantity to list and sell a product through MercaLoop.
 
-The actual physical products remain with local partner stores. These database tables track reseller selling entitlements, not physical custody.
+The actual physical products remain with local partner stores.
 
-### `reseller_inventory_purchases`
+These database tables track reseller selling entitlements, not physical custody.
 
-- `id` UUID primary key.
-- `reseller_user_id` references `profiles.id`.
-- Purchase status.
-- Total USDT cost.
-- Wallet ledger transaction reference to `ledger_transactions.id`.
-- Purchased timestamp.
-- Actor/source metadata.
-- Created timestamp.
-- Represents one prepaid purchase of product quantities.
-- Each approved purchase must have a corresponding wallet ledger transaction.
+### `reseller_entitlement_purchases` — Implemented
 
-### `reseller_inventory_purchase_items`
+Actual fields:
 
-- `id` UUID primary key.
-- `purchase_id` references `reseller_inventory_purchases.id`.
-- `product_id` references `products.id`.
-- `product_variant_id` references `product_variants.id`.
+- `id`
+- `reseller_user_id`
+- `purchase_number`
+- `status`
+- `idempotency_key`
+- `total_amount_usdt`
+- `completed_at`
+- `created_at`
+- `updated_at`
+
+The purchase status values are:
+
+- `pending_payment`
+- `completed`
+- `failed`
+- `cancelled`
+
+Represents one prepaid purchase of product quantities.
+
+The table has:
+
+- Unique purchase number.
+- Unique idempotency key per reseller.
+- Positive total amount validation.
+
+The current table does not contain separate actor/source metadata or a ledger transaction reference.
+
+A completed purchase must have the appropriate wallet ledger transaction. The relationship and consistency must be enforced by the future purchase service and approved database design.
+
+### `reseller_entitlement_purchase_items` — Implemented
+
+Actual fields:
+
+- `id`
+- `purchase_id`
+- `product_variant_id`
+- `country_id`
+- `country_price_id`
+- `quantity`
+- `unit_price_usdt`
+- `line_total_usdt`
+- `created_at`
+
+Each item records:
+
+- Product variant.
+- Destination country.
+- Optional country price reference.
 - Purchased quantity.
-- Wholesale unit price snapshot.
+- Historical wholesale unit price snapshot.
 - Line total.
-- Catalogue price reference/snapshot.
-- Each purchase item creates one separate historical inventory cost lot.
-- Historical wholesale price must never be overwritten by later catalogue price changes.
 
-### `reseller_product_entitlements`
+The database checks:
 
-- `id` UUID primary key.
-- `reseller_user_id` references `profiles.id`.
-- `product_variant_id` references `product_variants.id`.
-- `status`.
-- `created_at`, `updated_at`.
-- Unique constraint on `(reseller_user_id, product_variant_id)`.
-- Represents the reseller's aggregate commercial entitlement to list and sell a product variant.
-- Multiple prepaid inventory purchase lots may contribute to the same entitlement.
-- A reseller has one entitlement record per product variant in the MVP.
-- Does not represent physical partner-store stock.
-- Available, reserved and sold quantities must be calculated from or reconciled against the underlying inventory lots and immutable entitlement movements.
-- `shop_listings` must reference this table.
+- Quantity is positive.
+- Unit price is positive.
+- Line total equals quantity multiplied by unit price.
 
-### `reseller_inventory_lots`
+Each purchase item creates its corresponding historical entitlement lot after successful purchase completion.
 
-- `id` UUID primary key.
-- `reseller_product_entitlement_id` references `reseller_product_entitlements.id`.
-- `reseller_user_id` references `profiles.id`.
-- `purchase_item_id` references `reseller_inventory_purchase_items.id`.
-- `product_variant_id` references `product_variants.id`.
-- `original_quantity`.
-- `available_quantity`.
-- `reserved_quantity`.
-- `sold_quantity`.
-- `wholesale_unit_cost_snapshot`.
-- `purchased_at`, `status`.
-- Each lot belongs to exactly one reseller product entitlement.
-- The reseller and product variant must match the referenced entitlement.
-- Preserve separate lots when the same reseller purchases the same product variant at different wholesale prices.
-- Available, reserved and sold quantities are transactionally maintained operational counters.
-- Every quantity change must update the lot counters and create the corresponding immutable `reseller_entitlement_movements` record in the same database transaction.
-- A lot quantity must never be updated without its corresponding movement record.
+Historical wholesale prices must never be overwritten by later catalogue price changes.
+
+The total purchase amount must be reconciled against the sum of purchase item totals by the purchase service.
+
+### `reseller_entitlement_lots` — Implemented
+
+Actual fields:
+
+- `id`
+- `purchase_item_id`
+- `reseller_user_id`
+- `product_variant_id`
+- `country_id`
+- `purchased_quantity`
+- `available_quantity`
+- `reserved_quantity`
+- `consumed_quantity`
+- `adjusted_quantity`
+- `unit_cost_usdt`
+- `created_at`
+- `updated_at`
+
+Each lot represents a separate prepaid purchase quantity and historical cost.
+
+Multiple lots may exist for the same reseller, product variant and destination country when the reseller purchases at different prices.
+
+The current table includes:
+
+- One unique lot per purchase item.
+- Positive purchased quantity validation.
+- Non-negative available, reserved and consumed quantity validation.
+- Positive unit cost validation.
+- A quantity-balance constraint.
+
+The current quantity relationship is:
+
+`available_quantity + reserved_quantity + consumed_quantity = purchased_quantity + adjusted_quantity`
+
+The `adjusted_quantity` field is part of the balance calculation. Its permitted values and adjustment behaviour must be enforced by the entitlement service and reviewed before production.
+
+Important differences from the planned business terminology:
+
+- The current table uses `consumed_quantity`, not `sold_quantity`.
+- There is no separate lot status field.
+- There is no separate purchase timestamp on the lot.
+- Purchase timing can be obtained through the related purchase record.
+
+Rules:
+
+- The reseller, product variant and country must match the referenced purchase item.
+- Available, reserved and consumed quantities are transactionally maintained.
+- Every quantity change must create the corresponding immutable entitlement movement in the same transaction.
+- A lot quantity must never be changed without its corresponding movement record.
 - Lot counters must be reconcilable against the complete movement history.
-- Purchase, reservation, release, consumption, return and authorized adjustment operations must use database transactions and appropriate row locking to prevent concurrent updates and overselling.
-- **TBD:** Inventory lot consumption and cost-allocation policy, such as FIFO, before profit reporting is implemented.
+- Purchase, reservation, release, consumption and authorized adjustment operations must use appropriate transaction and row-locking protections.
+- Negative available or reserved quantities are not permitted.
 
-### `reseller_inventory_balances`
+**TBD:** Inventory lot consumption and cost-allocation policy, such as FIFO, before profit reporting is implemented.
 
-- Optional aggregate/cache keyed by reseller and product variant.
-- May store available, reserved and sold entitlement quantities for faster display.
-- If implemented, it must be transactionally updated and reconcilable against inventory lots and immutable entitlement movements.
-- If omitted, derive quantities from lot and movement records.
-- Never use this table to represent partner-store physical stock.
-- A cached balance is never the sole source of truth for inventory availability.
+### Planned: `reseller_product_entitlements`
 
-### `reseller_entitlement_movements`
+The current purchase and lot foundations exist, but the aggregate entitlement model must be reviewed against the implemented schema before adding this table.
+
+If implemented as a separate table, it should contain:
 
 - `id` UUID primary key.
-- `reseller_product_entitlement_id` references `reseller_product_entitlements.id`.
-- `reseller_inventory_lot_id` references `reseller_inventory_lots.id`.
-- `reseller_user_id` references `profiles.id`.
-- `product_variant_id` references `product_variants.id`.
-- Immutable movement events:
-  - Purchase.
-  - Reserve.
-  - Release.
-  - Consume/sale.
-  - Authorized adjustment.
-  - Return/reinstate.
-- Movement type.
-- Quantity.
-- From/to quantity bucket.
-- Source event type and source ID.
-- Unique idempotency key.
-- Actor, reason and timestamp.
-- The referenced inventory lot and entitlement must belong to the same reseller and product variant.
-- Use non-negative quantity fields with explicit movement/bucket semantics.
-- A purchase movement increases available entitlement.
-- A reservation movement transfers quantity from available to reserved.
-- A release movement transfers quantity from reserved back to available.
-- A sale/consumption movement transfers quantity from reserved to sold.
-- Returns and authorized adjustments must use explicit movement types and reasons.
-- Enforce non-negative available and reserved quantities transactionally.
-- Each movement and its corresponding lot counter update must happen in the same database transaction.
-- Movement records are append-only. Completed movement records must never be silently edited or deleted.
+- `reseller_user_id` reference.
+- `product_variant_id` reference.
+- Destination country or an explicitly defined country relationship.
+- Status.
+- `created_at`, `updated_at`.
+- Appropriate unique constraint for the chosen reseller/product/country model.
 
-### `shop_listings`
+It represents the reseller's aggregate commercial entitlement to list and sell a product variant in an eligible destination country.
+
+It does not represent physical partner-store stock.
+
+Available, reserved and consumed quantities must be derived from or reconciled against the underlying lots and immutable movements.
+
+Do not create this table until the team confirms that an aggregate record is necessary. Existing lots already contain reseller, product variant and country information.
+
+### Planned: `shop_listings`
 
 - `id` UUID primary key.
-- `shop_id` references `shops.id`.
-- `reseller_product_entitlement_id` references `reseller_product_entitlements.id`.
+- `shop_id` reference.
+- Reseller entitlement or another approved entitlement reference.
 - `retail_price` using NUMERIC.
 - Currency.
 - Visibility/status.
 - `created_at`, `updated_at`.
-- Unique constraint on `(shop_id, reseller_product_entitlement_id)`.
-- Backend must verify that the entitlement belongs to the owner of the shop.
-- Listing quantity must be calculated from or constrained by the reseller's available entitlement.
-- An independently editable listing quantity must never exceed available entitlement.
-- A listing does not guarantee partner stock in every destination country.
-- Checkout must validate destination coverage, and partner confirmation follows manually.
-- Never expose wholesale unit cost or internal partner information publicly.
+- Appropriate unique constraint for the selected shop and entitlement relationship.
 
-## 6. Wallet, deposits and accounting
+Backend must verify that the entitlement belongs to the owner of the shop.
 
-### `wallet_accounts`
+Listing quantity must be calculated from or constrained by the reseller's available entitlement.
 
-- `id` UUID primary key.
-- Owner user references `profiles.id`.
-- Asset/currency, initially USDT.
-- Status.
-- Created and updated timestamps.
-- Unique constraint on `(owner_user_id, asset)` unless multiple wallets per asset are deliberately supported.
-- Optional cached available/pending balance.
-- If cached, reconcile against posted ledger entries.
-- A cached balance must never be the sole source of financial truth.
+An independently editable listing quantity must never exceed available entitlement.
 
-### `financial_accounts`
+A listing does not guarantee partner stock in every destination country.
 
-- `id` UUID primary key.
-- Internal accounting accounts such as:
-  - User wallet liability.
-  - Platform payment/crypto clearing.
-  - Deposit clearing.
-  - Order proceeds clearing.
-  - Wholesale/partner clearing.
-  - Fee revenue.
-- Final account mapping depends on the approved accounting design and partner compensation terms.
-- Do not assume the partner receives a particular amount merely because the reseller paid a wholesale price.
+Checkout must validate destination coverage, and partner confirmation follows manually.
 
-### `ledger_transactions`
+Never expose wholesale unit cost or internal partner information publicly.
 
-- `id` UUID primary key.
-- Wallet/accounting event type.
-- Status.
-- Unique idempotency key.
-- Source type and source ID.
-- Description.
-- Actor.
-- Timestamp.
-- Add appropriate unique idempotency/source constraints.
-- Posted journal transactions must be immutable.
+Before migration, decide whether listings should reference an aggregate entitlement or derive availability directly from entitlement lots.
 
-### `ledger_entries`
+### `reseller_entitlement_movements` — Implemented
 
-- `id` UUID primary key.
-- `ledger_transaction_id` references `ledger_transactions.id`.
-- `financial_account_id` references `financial_accounts.id`.
-- Debit/credit direction.
-- Amount using NUMERIC.
-- Currency.
-- Amount must be positive; direction represents debit or credit.
-- Append-only.
-- Posted entries cannot be edited or deleted.
-- Posted journal transactions must balance for each currency according to the approved accounting design.
+The current movement type values are:
 
-### `deposit_methods`
+- `purchase`
+- `reserve`
+- `release`
+- `consume`
+- `adjustment_increase`
+- `adjustment_decrease`
+
+Actual fields:
+
+- `id`
+- `lot_id`
+- `movement_type`
+- `quantity`
+- `idempotency_key`
+- `reference_type`
+- `reference_id`
+- `actor_user_id`
+- `reason`
+- `created_at`
+
+Important differences:
+
+- The movement table stores `lot_id`, not separate reseller and product variant columns.
+- Reseller, product variant and country details are obtained through the related lot.
+- The current movement enum does not include a return movement type.
+- The current table does not contain a separate purchase reference column; references are represented by `reference_type` and `reference_id`.
+
+The current database includes immutable movement records and lot-creation protections.
+
+Rules:
+
+- A purchase movement increases available entitlement.
+- A reservation transfers quantity from available to reserved.
+- A release transfers quantity from reserved back to available.
+- A sale/consumption movement transfers quantity from reserved to consumed.
+- Authorized adjustments require appropriate movement types and reasons.
+- Return handling must not be treated as implemented until an approved return movement and quantity policy are designed.
+- Every movement and corresponding lot counter update must happen in the same database transaction.
+- Movement idempotency keys must prevent repeated processing.
+- Completed movement records must never be silently edited or deleted.
+
+### Optional future: `reseller_inventory_balances`
+
+An aggregate/cache keyed by reseller, product variant and destination country may be added for faster display.
+
+If implemented, it must be transactionally updated and reconcilable against inventory lots and immutable entitlement movements.
+
+A cached balance must never become the sole source of truth.
+
+Never use this table to represent partner-store physical stock.
+
+---
+
+## 7. Wallet, deposits and accounting
+
+### `wallet_accounts` — Implemented
+
+Actual fields:
+
+- `id`
+- `user_id`
+- `financial_account_id`
+- `currency`
+- `status`
+- `created_at`
+- `updated_at`
+
+The current schema enforces:
+
+- One wallet per user.
+- One wallet per linked financial account.
+- USDT as the supported currency.
+- Wallet status values: `active`, `frozen`, `closed`.
+
+The wallet balance must be calculated from posted ledger entries.
+
+A cached balance may be introduced later, but it must never be the sole source of financial truth.
+
+Frozen and closed wallets may remain readable, but money movements must respect their status.
+
+The wallet service must enforce that only users with the reseller role can create or access reseller wallets.
+
+### `financial_accounts` — Implemented
+
+The current database supports financial account records with:
+
+- `id`
+- `code`
+- `name`
+- `account_type`
+- `currency`
+- `is_system_account`
+- `is_active`
+- `created_at`
+- `updated_at`
+
+Supported account types:
+
+- `asset`
+- `liability`
+- `equity`
+- `revenue`
+- `expense`
+
+The current schema restricts currency to USDT.
+
+The final chart of accounts still requires review.
+
+Potential account categories include:
+
+- Reseller wallet liabilities.
+- Platform payment/crypto clearing.
+- Deposit clearing.
+- Customer payment clearing.
+- Order proceeds clearing.
+- Partner payable/clearing.
+- Fee revenue.
+- Deferred platform income or contract liability.
+- Other approved accounting accounts.
+
+Do not finalize account codes or revenue recognition rules without reviewing the accounting design.
+
+### `ledger_transactions`, `ledger_entries` — Implemented
+
+The ledger is the source of truth for wallet balances and financial movements.
+
+**`ledger_transactions` actual fields:**
+
+- `id`
+- `transaction_number`
+- `transaction_type`
+- `status`
+- `idempotency_key`
+- `reference_type`
+- `reference_id`
+- `description`
+- `created_by`
+- `posted_at`
+- `created_at`
+
+Supported transaction types:
+
+- `wallet_deposit`
+- `wallet_withdrawal`
+- `entitlement_purchase`
+- `sale_settlement`
+- `platform_fee`
+- `refund`
+- `adjustment`
+- `reversal`
+
+Supported statuses:
+
+- `draft`
+- `posted`
+
+**`ledger_entries` actual fields:**
+
+- `id`
+- `transaction_id`
+- `financial_account_id`
+- `direction`
+- `amount`
+- `currency`
+- `created_at`
+
+The current schema supports debit/credit directions and USDT amounts.
+
+Rules:
+
+- Transactions must balance for each currency.
+- A transaction must have at least two entries.
+- Draft transactions may be created and completed through the approved posting process.
+- Posted transactions and entries must be immutable.
+- Corrections must use new compensating transactions.
+- All money-moving operations must be idempotent.
+- Wallet balances must be calculated from posted ledger entries.
+- Never directly overwrite a wallet balance.
+
+The database triggers protect posted ledger transactions and entries and validate balanced posting.
+
+### 7.1 Reseller prepaid purchase accounting
+
+**Selected approach: Option 1 — Deferred platform income / contract liability.**
+
+When a reseller prepays for entitlement quantities:
+
+- The wallet is debited once for the approved purchase cost.
+- The purchase is recorded.
+- The corresponding entitlement lots and purchase movements are created.
+- The accounting treatment records the applicable amount as deferred platform income/contract liability for unused entitlements, subject to the approved accounting mapping.
+- The wholesale cost is preserved in the purchase item and lot history.
+
+When the entitlement is used or the applicable earning condition occurs, the relevant deferred amount may be recognized as platform income according to the approved accounting policy.
+
+Important:
+
+- Do not automatically recognize all prepaid purchase money as earned income merely because the reseller paid.
+- Do not deduct the wholesale purchase cost again when a customer order is settled.
+- Do not use reseller wholesale price as an assumed partner compensation amount.
+- Recognition rules must be reviewed by an accountant before production.
+
+This is a provisional accounting design, not a final accounting opinion.
+
+### 7.2 Customer sale and reseller settlement accounting
+
+The reseller's customer sale proceeds are handled separately from the original entitlement purchase.
+
+The intended settlement amount is:
+
+**Eligible customer sale proceeds − separately configured and disclosed reseller fees/adjustments = reseller wallet credit.**
+
+The original prepaid wholesale cost must not be deducted again.
+
+Settlement must be calculated only for eligible delivered quantities supported by independently verified customer payments.
+
+Partial delivery, partial payment and partial settlement must be supported.
+
+A settlement must never credit the same sold quantity or payment allocation twice.
+
+### Planned: `deposit_methods`
 
 - `id` UUID primary key.
 - Asset.
@@ -343,31 +894,40 @@ The actual physical products remain with local partner stores. These database ta
 - Minimum and maximum deposit limits.
 - Enabled/disabled status.
 - Sort order.
-- Asset and network must be stored separately.
-- Examples:
-  - USDT + Tron/TRC20.
-  - USDT + BNB Smart Chain/BEP20.
-  - USDT + Ethereum/ERC20.
-- Never store private keys or seed phrases.
 
-### `crypto_deposit_requests`
+Asset and network must be stored separately.
+
+Examples:
+
+- USDT + Tron/TRC20.
+- USDT + BNB Smart Chain/BEP20.
+- USDT + Ethereum/ERC20.
+
+Never store private keys or seed phrases.
+
+### Planned: `crypto_deposit_requests`
 
 - `id` UUID primary key.
-- User references `profiles.id`.
+- User reference.
 - Deposit method reference.
 - Requested amount.
-- Submitted TXID.
-- Observed amount, network, receiving address and confirmations when independently verified.
+- Submitted transaction ID (TXID).
+- Observed amount, network and receiving address when independently verified.
+- Confirmation details.
 - Status.
-- Reviewer and reviewed timestamp.
+- Reviewer and review timestamp.
 - Ledger transaction reference.
-- Enforce duplicate TXID prevention for the same network where appropriate.
-- User submission or screenshot alone must never trigger wallet credit.
 
-### `bank_deposit_requests`
+Enforce duplicate TXID prevention for the same network where appropriate.
+
+User submission or screenshot alone must never trigger wallet credit.
+
+Only an authorized deposit-verification process after actual receipt verification may create a wallet credit.
+
+### Planned: `bank_deposit_requests`
 
 - `id` UUID primary key.
-- User references `profiles.id`.
+- User reference.
 - Fiat currency and amount.
 - Bank reference.
 - Submitted details.
@@ -378,104 +938,120 @@ The actual physical products remain with local partner stores. These database ta
 - Status.
 - Reviewer and review timestamps.
 - Ledger transaction reference.
-- Receipt upload is supporting information only, not proof that funds arrived.
-- Only authorized admin approval after actual receipt verification may create a wallet credit.
 
-### `wallet_adjustments`
+A receipt upload is supporting information only, not proof that funds arrived.
+
+Only authorized admin approval after actual receipt verification may create a wallet credit.
+
+### Planned: `wallet_adjustments`
 
 - `id` UUID primary key.
 - Wallet reference.
 - Authorized adjustment reason.
 - Amount and currency.
 - Actor.
-- Approval if required.
+- Approval details where required.
 - Linked ledger transaction.
-- Never silently overwrite a wallet balance.
 
-## 7. Commerce, reservations and partner fulfilment
+Never silently overwrite a wallet balance.
 
-### `carts`, `cart_items`
+---
 
-#### `carts`
+## 8. Commerce, reservations and partner fulfilment
+
+The following commerce tables are planned and are not part of the seven applied migrations.
+
+### Planned: `carts`, `cart_items`
+
+`carts`:
 
 - `id` UUID primary key.
 - Customer/session reference.
-- `shop_id` references `shops.id`.
+- `shop_id` reference.
 - Status and timestamps.
 
-#### `cart_items`
+`cart_items`:
 
 - `id` UUID primary key.
-- `cart_id` references `carts.id`.
-- `shop_listing_id` references `shop_listings.id`.
+- `cart_id` reference.
+- `shop_listing_id` reference.
 - Product variant.
 - Quantity.
 - Current retail price snapshot.
 - Currency.
 
-### `orders`, `order_items`
+### Planned: `orders`, `order_items`
 
-#### `orders`
+`orders`:
 
 - `id` UUID primary key.
 - Unique order number.
-- Customer references `profiles.id` where customer accounts are enabled.
-- `shop_id` references `shops.id`.
+- Customer reference where customer accounts are enabled.
+- `shop_id` reference.
 - Reseller reference.
-- Destination country, address and required delivery details.
+- Destination country, address and delivery details.
 - Status.
 - Subtotal, fees and total.
 - Currency.
 - Created and updated timestamps.
 
-#### `order_items`
+`order_items`:
 
 - `id` UUID primary key.
-- `order_id` references `orders.id`.
-- Product/variant.
-- `reseller_product_entitlement_id` references `reseller_product_entitlements.id`.
+- `order_id` reference.
+- Product/variant references.
+- Reseller entitlement reference.
 - Product name and SKU snapshots.
 - Quantity.
 - Retail unit price snapshot.
 - Line total.
 - Currency.
-- Prevent sale quantities exceeding available reseller entitlements.
 
-### `inventory_reservations`
+Prevent sale quantities exceeding available reseller entitlements.
+
+### Planned: `inventory_reservations`
 
 - `id` UUID primary key.
-- `order_item_id` references `order_items.id`.
-- `reseller_inventory_lot_id` references `reseller_inventory_lots.id`.
+- `order_item_id` reference.
+- `reseller_entitlement_lot_id` reference.
 - Quantity.
 - Status.
 - Expiry/release details.
 - Unique idempotency key.
-- One order item may reserve from multiple reseller inventory lots.
-- These reservations lock reseller entitlements.
-- They do not reserve a partner store's physical stock automatically.
-- Creating, releasing or consuming a reservation must create the corresponding entitlement movement in the same database transaction.
 
-### `partner_order_assignments`
+One order item may reserve from multiple reseller entitlement lots.
+
+These reservations lock reseller selling entitlements.
+
+They do not automatically reserve a partner store's physical stock.
+
+Creating, releasing or consuming a reservation must create the corresponding entitlement movement in the same database transaction.
+
+### Planned: `partner_order_assignments`
 
 - `id` UUID primary key.
-- `order_item_id` references `order_items.id`.
-- `partner_store_id` references `partner_stores.id`.
-- `partner_store_location_id` references `partner_store_locations.id`.
+- `order_item_id` reference.
+- `partner_store_id` reference.
+- `partner_store_location_id` reference.
 - Assigned quantity.
 - Assignment status.
 - Assigned-by admin.
 - Contacted timestamp.
 - Partner stock/fulfilment confirmation timestamp and method.
 - Notes/reference.
-- Allow multiple assignments for one order item to support split fulfilment across partner stores.
-- Assignment is created/updated by authorized admin after manually contacting the partner.
-- No automatic supplier API or partner portal is assumed in the MVP.
-- Enforce that total active assigned quantity cannot exceed the remaining order-item quantity.
 
-### `customer_payments`
+Allow multiple assignments for one order item to support split fulfilment across partner stores.
+
+Assignment is created or updated by an authorized admin after manually contacting the partner.
+
+No supplier API, partner portal or automatic stock synchronization is assumed in the MVP.
+
+Enforce that total active assigned quantity cannot exceed the remaining order-item quantity.
+
+### Planned: `customer_payments`
 
 - `id` UUID primary key.
-- `order_id` references `orders.id`.
+- `order_id` reference.
 - Payment method.
 - Asset/currency.
 - Amount.
@@ -483,66 +1059,99 @@ The actual physical products remain with local partner stores. These database ta
 - Status.
 - Independently verified receipt details.
 - Reviewer and timestamps.
-- Submitted, pending, verified/received, failed and refunded states must be distinguishable.
 
-### `payment_allocations`
+Submitted, pending, verified/received, failed and refunded states must be distinguishable.
+
+A screenshot or customer-submitted reference alone must not be treated as verified payment.
+
+### Planned: `payment_allocations`
 
 - `id` UUID primary key.
-- `payment_id` references `customer_payments.id`.
+- `payment_id` reference.
 - Order reference.
 - Optional order item reference.
 - Allocated amount/currency.
 - Eligible quantity where relevant.
 - Status.
 - Reviewer/source.
-- Supports multiple/partial customer payments.
-- Prevents the same verified payment value being allocated more than once.
-- Allocations must reconcile to independently verified received payment amounts.
 
-### `fulfilments`
+Supports multiple and partial customer payments.
+
+Prevent the same verified payment value from being allocated more than once.
+
+Allocations must reconcile to independently verified received payment amounts.
+
+### Planned: `fulfilments`
 
 - `id` UUID primary key.
-- `order_id` references `orders.id`.
+- `order_id` reference.
 - Destination.
 - Status.
 - Delivery evidence/reference.
 - Delivered timestamp.
 - Customer receipt confirmation timestamp and source.
 - Confirming actor and admin verification.
-- A fulfilment may cover one or more order items.
 
-### `fulfilment_items`
+A fulfilment may cover one or more order items.
+
+**Delivery confirmation rule:**
+
+- Prefer customer confirmation of receipt.
+- If the customer does not respond, an authorized admin may manually verify delivery using available evidence.
+- The admin verification must record the actor, timestamp, reason and evidence/reference.
+- Do not treat an unverified delivery status as sufficient for financial settlement.
+
+### Planned: `fulfilment_items`
 
 - `id` UUID primary key.
-- `fulfilment_id` references `fulfilments.id`.
-- `order_item_id` references `order_items.id`.
-- `partner_order_assignment_id` references `partner_order_assignments.id`.
+- `fulfilment_id` reference.
+- `order_item_id` reference.
+- `partner_order_assignment_id` reference.
 - Product variant.
 - Delivered quantity.
 - Item delivery status.
 - Evidence/reference.
-- Supports partial delivery and split partner fulfilment.
 
-### `order_settlements`
+Supports partial delivery and split partner fulfilment.
+
+---
+
+## 9. Reseller settlements and financial approval
+
+Reseller settlements are not automatic.
+
+The database must support a separate manual approval process before any reseller wallet credit is posted.
+
+### Planned: `order_settlements`
 
 - `id` UUID primary key.
-- `order_id` references `orders.id`.
+- `order_id` reference.
 - Reseller reference.
-- Gross proceeds.
+- Gross eligible customer proceeds.
 - Separately configured fees/adjustments.
 - Reseller credit amount.
 - Status.
 - Ledger transaction reference.
-- Settlement actor and timestamp.
-- Settlement eligibility requires eligible delivered quantity, customer receipt confirmation and sufficient verified/allocated customer payment.
+- Submitted timestamp and actor.
+- Approval/rejection/hold details.
 
-### `order_settlement_items`
+The settlement workflow must support at least:
+
+- Pending review.
+- Approved.
+- Held for investigation.
+- Rejected.
+- Credited/posted after successful ledger posting.
+
+Exact enum names must be decided during implementation.
+
+### Planned: `order_settlement_items`
 
 - `id` UUID primary key.
-- `order_settlement_id` references `order_settlements.id`.
-- `order_item_id` references `order_items.id`.
-- `fulfilment_item_id` references `fulfilment_items.id`.
-- `inventory_reservation_id` references `inventory_reservations.id`.
+- `order_settlement_id` reference.
+- `order_item_id` reference.
+- `fulfilment_item_id` reference.
+- `inventory_reservation_id` reference.
 - Eligible delivered-and-paid quantity.
 - Retail unit price snapshot.
 - Gross proceeds.
@@ -550,42 +1159,240 @@ The actual physical products remain with local partner stores. These database ta
 - Reseller credit.
 - Ledger transaction linkage.
 - Unique/idempotent settlement allocation for each eligible quantity/event.
-- Prevent repeated credits for the same sold units.
-- Partial settlement must be supported.
-- Settled quantity must not exceed delivered quantity or the quantity supported by verified and allocated customer payments.
 
-### `order_settlement_payment_allocations`
+Prevent repeated credits for the same sold units.
+
+Partial settlement must be supported.
+
+Settled quantity must not exceed delivered quantity or the quantity supported by verified and allocated customer payments.
+
+### Planned: `order_settlement_payment_allocations`
 
 - `id` UUID primary key.
-- `order_settlement_item_id` references `order_settlement_items.id`.
-- `payment_allocation_id` references `payment_allocations.id`.
+- `order_settlement_item_id` reference.
+- `payment_allocation_id` reference.
 - Amount applied to this settlement item.
 - Currency.
 - Created timestamp.
-- Connects eligible customer payments to the exact reseller settlement amount.
-- Prevents the same payment allocation amount being used more than once.
-- All allocated amounts must reconcile to verified customer payments.
 
-### `refunds`, `disputes`, `order_status_events`
+Connect eligible customer payments to the exact reseller settlement amount.
 
-- Explicit records for refunds, disputes, cancellations, returns and status transitions.
-- Refunds use new compensating ledger entries.
-- Never edit historical wallet credits to process refunds.
+Prevent the same payment allocation amount from being used more than once.
 
-## 8. Chat and notifications
+All allocated amounts must reconcile to verified customer payments.
 
-### `conversations`, `conversation_participants`, `messages`
+### 9.1 Required reseller settlement workflow
+
+1. Confirm the relevant order quantities have been delivered.
+2. Obtain customer receipt confirmation, or authorized admin manual delivery verification if the customer does not respond.
+3. Independently verify the customer's actual payment.
+4. Allocate verified customer payment to eligible delivered quantities.
+5. Calculate the eligible reseller proceeds.
+6. Deduct only separately configured and disclosed reseller fees or adjustments.
+7. Submit the settlement for manual approval.
+8. An admin with the separate Reseller Settlement Approval permission reviews the settlement.
+9. The admin may approve, hold for investigation or reject with a recorded reason.
+10. Only an approved settlement may create its wallet credit through a posted ledger transaction.
+
+**Critical financial rules:**
+
+- A held settlement must not credit the reseller.
+- A rejected settlement must not credit the reseller.
+- A settlement must not credit the reseller before approval.
+- The original prepaid wholesale entitlement cost must not be deducted a second time.
+- Partial settlement must be supported.
+- Retries must not create duplicate wallet credits.
+- Approval and ledger posting must be linked and auditable.
+
+### 9.2 Settlement approval security
+
+Only an admin with the Reseller Settlement Approval permission may approve a settlement.
+
+The backend must verify this permission on every approval request.
+
+Record:
+
+- Acting admin.
+- Settlement ID.
+- Related order.
+- Amount and currency.
+- Previous and new status.
+- Action and timestamp.
+- Reason.
+- Related ledger transaction, if approved and posted.
+
+The Super Admin controls who receives this permission.
+
+---
+
+## 10. Partner compensation and payments
+
+Partner compensation is separate from reseller entitlement pricing.
+
+A reseller's wholesale purchase price must never automatically determine what a partner receives.
+
+Partner compensation terms remain TBD.
+
+Before implementing partner payouts, agree whether a partner receives:
+
+- A fixed per-unit amount.
+- An agreed invoice amount.
+- A share of an agreed amount.
+- Another approved compensation arrangement.
+
+Also determine when payment becomes due.
+
+### Planned: `partner_compensation_terms`
+
+- Approved terms by partner/product/location.
+- Amount or agreed calculation method.
+- Effective dates.
+- Approval and status.
+- Authorized approving actor.
+
+### Planned: `partner_payables`
+
+- Amount MercaLoop owes a partner for confirmed fulfilment.
+- Source order and fulfilment references.
+- Compensation terms reference.
+- Status and due date.
+- Reconciliation details.
+
+### Planned: `partner_payments`
+
+- Actual payment.
+- Partner payable reference.
+- Method and payment reference.
+- Amount and currency.
+- Approval details.
+- Payment date.
+- Reconciliation state.
+- Linked ledger transaction where applicable.
+
+### 10.1 Required partner payment workflow
+
+Partner payment must not be automatic.
+
+Before a partner payment can be approved:
+
+1. The relevant delivery must be confirmed by the customer or manually verified by an authorized admin if the customer does not respond.
+2. The customer's payment must be independently verified.
+3. The partner compensation amount must be calculated using separately approved compensation terms.
+4. The payment must be submitted for manual review.
+5. An admin with the separate Partner Payment Approval permission must approve it.
+6. The actual payment must be recorded with its payment reference and reconciliation status.
+
+**Important:**
+
+- Do not infer partner compensation from the reseller's wholesale price.
+- Do not mix partner payable records with reseller wallet credits.
+- Do not treat a reseller settlement approval as partner payment approval.
+- Do not treat partner payment approval as reseller settlement approval.
+- An approved partner payment and the actual transfer of funds must be distinguishable in the records.
+- Retries must not result in duplicate partner payments.
+
+### 10.2 Partner payment approval security
+
+Only an admin with the Partner Payment Approval permission may approve partner payments.
+
+The backend must check this permission for every approval request.
+
+Record:
+
+- Acting admin.
+- Partner payment/payable ID.
+- Related order and fulfilment.
+- Amount and currency.
+- Action and timestamp.
+- Reason.
+- Payment reference and linked ledger transaction where applicable.
+
+The Super Admin controls who receives this permission.
+
+---
+
+## 11. Refunds, disputes and order status history
+
+### Planned: `refunds`, `disputes`, `order_status_events`
+
+These records must support:
+
+- Customer refund requests.
+- Manual refund review.
+- Refund approval or rejection.
+- Refund reason.
+- Refund amount and currency.
+- Related order and payment.
+- Related ledger transaction.
+- Disputes and investigations.
+- Cancellations and status transitions.
+- Actor and timestamps.
+- Audit references.
+
+### 11.1 Required customer refund workflow
+
+**Every customer refund requires manual review and approval.**
+
+There must be no automatic customer refund processing in the MVP.
+
+The workflow must:
+
+1. Record the refund request.
+2. Check the related order, payment and delivery information.
+3. Calculate the amount eligible for refund.
+4. Submit the request for manual review.
+5. Require an admin with the separate Customer Refund Approval permission.
+6. Record approval or rejection with a reason.
+7. Process an approved refund using a new compensating ledger transaction where applicable.
+8. Record the actual refund payment/reference and reconciliation status.
+
+**Critical rules:**
+
+- A refund request must not automatically credit or debit a wallet.
+- A rejected refund must not create a refund ledger transaction.
+- An unapproved refund must not be paid.
+- Historical wallet credits and posted ledger entries must never be edited or deleted to process a refund.
+- A refund must not silently claw back a reseller wallet balance.
+- The impact of refunds on reseller settlements and partner payments remains TBD until a separate accounting and business policy is approved.
+- Any approved financial correction must be explicitly recorded and audited.
+
+### 11.2 Refund approval security
+
+Only an admin with the Customer Refund Approval permission may approve customer refunds.
+
+The backend must verify this permission on every approval request.
+
+Record:
+
+- Acting admin.
+- Refund ID.
+- Related order and payment.
+- Amount and currency.
+- Previous and new status.
+- Action and timestamp.
+- Reason.
+- Linked ledger transaction and actual refund reference where applicable.
+
+The Super Admin controls who receives this permission.
+
+---
+
+## 12. Chat and notifications
+
+### Planned: `conversations`, `conversation_participants`, `messages`
 
 - Customer/reseller conversation.
 - Optional order reference.
 - Participant membership.
 - Message content.
 - Timestamps and read state.
-- Enforce participant-level access.
-- Admin access must be role-restricted and audited.
-- Do not use customer/reseller chat as an uncontrolled channel for exposing private partner contacts or internal fulfilment notes.
+- Participant-level access.
 
-### `notifications`
+Admin access must be role-restricted and audited.
+
+Do not use customer/reseller chat as an uncontrolled channel for exposing private partner contacts or internal fulfilment notes.
+
+### Planned: `notifications`
 
 - `id` UUID primary key.
 - User reference.
@@ -593,116 +1400,160 @@ The actual physical products remain with local partner stores. These database ta
 - Payload.
 - Read/delivery status.
 - Timestamp.
-- Do not include secrets or unnecessary personal information in notification payloads.
 
-## 9. Future partner accounting — Not activated until terms are agreed
+Do not include secrets or unnecessary personal information in notification payloads.
 
-Partner compensation is not yet defined.
+---
 
-Before implementing partner payouts, agree whether a partner receives:
-- A fixed per-unit amount.
-- An agreed invoice amount.
-- A share of the wholesale amount.
-- Another approved compensation arrangement.
-
-Also determine when payment becomes due.
-
-After those decisions, add/review:
-
-### `partner_compensation_terms`
-
-- Approved terms by partner/product/location.
-- Amount or agreed calculation method.
-- Effective dates.
-- Approval and status.
-
-### `partner_payables`
-
-- Amount MercaLoop owes a partner for confirmed fulfilment.
-- Source order/fulfilment references.
-- Status and due date.
-
-### `partner_payments`
-
-- Actual payment.
-- Method and reference.
-- Approver.
-- Payment date.
-- Reconciliation state.
-
-Do not infer a partner payment amount from the reseller's wholesale price.
-
-Do not mix partner payable records with reseller wallet credits.
-
-## 10. Relationships and integrity rules
+## 13. Relationships and integrity rules
 
 - One authentication user has one profile and one immutable unique MercaLoop UID.
 - One reseller owns one shop in the MVP unless multiple shops are approved later.
 - A shop belongs to one reseller owner.
 - Products have variants.
 - Partner locations may report availability for product variants independently.
-- Prepaid reseller inventory purchases create historical cost lots and entitlement movements.
+- Prepaid reseller purchases create historical purchase items, entitlement lots and immutable entitlement movements.
 - Reseller purchases do not create or decrement physical partner-store stock.
-- One reseller product entitlement represents the aggregate right to list and sell one product variant.
-- Multiple purchase lots may contribute to the same reseller product entitlement.
-- Each inventory lot belongs to exactly one reseller product entitlement.
-- The reseller and product variant must match between entitlement, lot and movement references.
-- Shop listings refer to reseller product entitlements and store retail pricing, not physical stock quantities.
+- A reseller's entitlement represents the right to list and sell a product variant in an eligible destination country.
+- Multiple purchase lots may contribute to the same reseller/product/country entitlement.
+- Each entitlement lot belongs to one reseller, product variant and destination country.
+- The reseller, product variant and country must match between purchase item, lot and related movement references.
+- Shop listings refer to reseller entitlements and store retail pricing, not physical stock quantities.
 - Each shop listing must belong to the reseller who owns the entitlement.
 - Orders belong to one customer and one reseller shop.
-- Order items reference reseller product entitlements and reserve reseller inventory lots.
+- Order items reference reseller entitlements and reserve reseller entitlement lots.
 - Partner order assignments connect order items to one or more partner locations.
 - Partner assignments are manually recorded by authorized admins.
 - Partner physical availability and reseller selling entitlements are separate data domains.
 - Wallet ledger transactions may contain multiple balanced ledger entries.
-- Every approved deposit, inventory purchase, sale settlement, fee, refund or adjustment must link to a unique ledger transaction.
-- Order settlements link to delivered quantities and verified/allocated customer payments.
+- Every approved deposit, entitlement purchase, sale settlement, fee, refund or adjustment must link to the appropriate unique ledger transaction.
+- Reseller settlements link to delivered quantities and independently verified/allocated customer payments.
+- Partner payments link to separately approved partner compensation terms and confirmed fulfilment.
+- Refunds require separate manual approval and must use compensating financial entries where applicable.
+- Financial permissions are independent and must be checked by the backend.
+- Every sensitive financial approval, hold, rejection and adjustment must be auditable.
 - Partial settlements must never pay the same quantity twice.
+- Partial partner fulfilment and payment must be supported without duplicate payments or credits.
 
-## 11. Recommended indexes, constraints and security rules
+---
+
+## 14. Recommended indexes, constraints and security rules
+
+### Identity and access
 
 - Unique `profiles.uid`.
-- Unique normalized shop slug and hostname.
+- Unique shop slug.
+- Application-level normalization for shop slugs.
+- Appropriate uniqueness for role slugs and permission identifiers.
+- Appropriate uniqueness for user-role assignments and role-permission assignments.
+- Server-side authorization for every protected operation.
+- Separate permissions for partner payments, reseller settlements and customer refunds.
+- Super Admin controls financial permission assignments.
+- Record sensitive administrative actions in audit logs.
+- Prevent unauthorized modification of established MercaLoop UIDs.
+
+### Catalogue and entitlements
+
 - Unique product and variant SKUs where required.
-- Unique `(reseller_user_id, product_variant_id)` on `reseller_product_entitlements`.
-- Unique `(shop_id, reseller_product_entitlement_id)` on `shop_listings`.
-- Unique `purchase_item_id` on `reseller_inventory_lots` if one purchase item always creates exactly one lot.
-- Unique idempotency keys for inventory movements, wallet ledger operations and settlement allocations.
-- Unique or appropriately scoped source-event constraints to prevent repeated financial and inventory operations.
-- Index orders by shop/status/created date and customer/status/created date.
-- Index deposit requests by user/status/created date and TXID/network.
-- Check that all monetary request and ledger amounts are valid positive NUMERIC values where applicable.
+- Unique `(reseller_user_id, product_variant_id, country_id)` if an aggregate entitlement table is implemented.
+- Unique shop/entitlement relationship for shop listings.
+- Unique purchase-item reference on entitlement lots if one purchase item always creates exactly one lot.
+- Unique idempotency keys for entitlement movements.
+- Appropriate source-event constraints to prevent repeated financial and inventory operations.
+- Index partner product availability by location, variant, status and last checked time.
+- Prevent circular category hierarchies.
+- Ensure product images and variant images belong to the correct product.
+
+### Wallet and accounting
+
+- Unique wallet ownership according to the supported wallet model.
+- Unique ledger transaction idempotency keys.
+- Check that monetary and ledger amounts are positive NUMERIC values where applicable.
 - Represent debit/credit direction explicitly.
-- Enforce `reserved_quantity <= original_quantity - sold_quantity` for ordinary lot operations, with explicit handling for authorized returns and adjustments.
-- Enforce non-negative available and reserved quantities using database constraints and transactional logic.
-- Ensure the quantity relationship between original, available, reserved and sold counters is consistent.
-- Index partner product availability by location/variant/status/last verified time.
+- Posted ledger transactions and entries must be immutable.
+- Posted journal transactions must balance for each currency.
+- Every wallet balance must reconcile to posted ledger entries.
+- Wallet adjustments require explicit authorization and audit history.
+- Never directly update a wallet balance.
+
+### Orders and fulfilment
+
+- Index orders by shop/status/created date and customer/status/created date.
 - Index partner assignments by location/status/created date and order item.
+- Index deposit requests by user/status/created date and TXID/network.
 - Index messages by conversation and creation time.
+- Prevent assignment quantities from exceeding remaining order-item quantities.
+- Prevent settlement quantities from exceeding delivered and verified/paid quantities.
+- Prevent duplicate settlement allocations.
+- Prevent the same payment allocation from being used more than once.
+- Support partial fulfilment, payment and settlement.
+
+### Inventory concurrency
+
 - Use row locks or equivalent concurrency control when purchasing, reserving, releasing or consuming reseller entitlement lots.
+- Enforce non-negative available and reserved quantities using database constraints and transactional logic.
+- Ensure the quantity relationship between purchased, available, reserved, consumed and adjusted counters is consistent.
 - Every lot quantity update and its immutable movement insertion must occur in the same transaction.
-- Reconciliation must detect any discrepancy between lot counters and entitlement movement history.
+- Reconciliation must detect discrepancies between lot counters and entitlement movement history.
+- A cached balance must never be the sole source of truth.
+- Ensure retries cannot create duplicate movements or quantity changes.
+
+### Financial approvals and audit
+
+- Unique or appropriately scoped idempotency keys for settlement, partner payment and refund processing.
+- A held or rejected settlement must not create a reseller wallet credit.
+- An unapproved partner payment must not be treated as paid.
+- An unapproved refund must not be processed.
+- Approval permissions must be checked on the server for every action.
+- Audit records must identify the acting admin, action, timestamp, reason, amount and related record.
+- Record the associated ledger transaction for approved financial movements.
+- Reconciliation must be possible between orders, customer payments, settlement allocations, partner payables, partner payments and ledger entries.
+
+### Privacy and security
+
 - Enforce backend authorization for all private resources.
 - Restrict fulfilment partner contact information to authorized operations staff.
-- Never expose private wallet, wholesale pricing, partner contacts or internal fulfilment notes through public storefront APIs.
+- Never expose private wallet information, wholesale pricing, partner contacts or internal fulfilment notes through public storefront APIs.
+- Supabase Row Level Security policies must complement, not replace, server-side authorization.
+- Do not expose service-role keys, private keys or database credentials to frontend code.
 
-## 12. Migration strategy
+---
 
-Do not generate all tables in one unreviewed migration.
+## 15. Migration strategy
 
-Implement in small, reviewed migrations:
+The following seven migrations are already applied. Never reapply them or run `drizzle-kit migrate` against the existing database as a substitute for the established manual review process.
 
-1. Identity, roles and shops.
-2. Countries, serviceability and partner stores/locations/contacts/product-availability records.
-3. Catalogue, products and variants.
-4. Wallet accounts and immutable ledger primitives.
-5. Deposit configuration and manual deposit requests.
-6. Reseller prepaid purchases, product entitlements, inventory lots and entitlement movements.
-7. Shop listings, carts, orders and reseller entitlement reservations.
-8. Partner assignments, customer payments, payment allocations, fulfilments and fulfilment items.
-9. Order settlements, settlement items, settlement payment allocations, refunds and disputes.
-10. Chat, notifications, reporting and audit extensions.
-11. Partner compensation, payables and payments only after the business terms are agreed.
+Future migrations must be small, reviewed and tested.
+
+### Existing migrations
+
+1. Identity, roles, shops and audit logs.
+2. Countries, serviceability and partner stores/locations.
+3. Product catalogue.
+4. Manual partner product availability.
+5. Country-specific product variant prices.
+6. Reseller entitlement purchases, purchase items, lots and movements.
+7. Financial accounts, wallet accounts and immutable ledger.
+
+### Proposed future implementation order
+
+1. Review and complete financial permission definitions and authorization checks.
+2. Review wallet status enforcement and ledger account mappings.
+3. Implement manual deposit requests, verification and wallet funding.
+4. Implement atomic entitlement purchase processing: wallet debit, completed purchase, lots and movements.
+5. Implement entitlement availability, reservations, releases and consumption.
+6. Decide the aggregate entitlement model and implement shop listings.
+7. Implement carts and customer orders.
+8. Implement manual partner assignments and partner confirmation records.
+9. Implement customer payments and payment allocations.
+10. Implement fulfilment and delivery confirmation, including authorized admin manual verification when customers do not respond.
+11. Implement reseller settlements with separate manual approval and idempotent wallet credits.
+12. Implement partner compensation terms, payables and partner payments only after compensation terms are agreed.
+13. Implement customer refunds with separate manual approval and compensating ledger entries.
+14. Implement disputes, chat, notifications, reporting and additional audit extensions.
+15. Complete authentication, authorization, Row Level Security and production security reviews.
+
+### Migration requirements
 
 Each migration must:
 
@@ -710,6 +1561,56 @@ Each migration must:
 - Be tested against a non-production database before deployment.
 - Be checked for foreign-key and unique-constraint correctness.
 - Be checked for transaction and idempotency behaviour.
+- Preserve existing historical data.
+- Avoid silently changing or deleting financial history.
 - Confirm that the selected Supabase project is MercaLoop before applying changes.
+- Be manually applied through the approved Supabase SQL review process.
+- Be verified after application.
+- Be registered correctly in the Drizzle migration journal.
 
-This document describes the proposed model. It is not an applied database schema. Actual SQL/Drizzle table definitions and migrations must be created after the schema and authorization design are reviewed and approved.
+Do not create a new migration until the current Drizzle schema, existing database structure and intended changes have been reviewed together.
+
+---
+
+## 16. Decisions still requiring approval
+
+The following matters must be resolved before the related production features are enabled:
+
+1. Final chart of accounts and exact accounting mappings.
+2. Accountant review of deferred platform income and entitlement revenue recognition.
+3. Partner compensation terms and payment timing.
+4. Refund impact on reseller settlements and partner payments.
+5. Entitlement lot consumption and cost-allocation policy.
+6. Final settlement fee/adjustment rules and disclosure.
+7. Final deposit verification procedures and supported payment networks.
+8. Whether customer accounts are mandatory or guest checkout is supported.
+9. Final settlement, partner payment and refund status transitions.
+10. Production authentication, authorization and Row Level Security policies.
+11. Whether an aggregate reseller entitlement table is needed or whether entitlement lots are sufficient.
+12. Whether partner availability needs reported quantities or a separate availability history.
+
+Do not invent decisions for these items or implement financial behaviour based on assumptions.
+
+---
+
+## 17. Production readiness principle
+
+MercaLoop must not enable live financial operations merely because the database tables exist.
+
+Before production money movement, the relevant workflow must have:
+
+- Approved business rules.
+- Reviewed accounting mappings.
+- Server-side authorization.
+- Appropriate database constraints.
+- Transactional processing.
+- Idempotency protection.
+- Immutable ledger records.
+- Manual financial approval where required.
+- Complete audit history.
+- Reconciliation procedures.
+- Security and failure-case testing.
+
+**The database is the source of truth. The ledger is the source of truth for wallet balances. Manual approval is mandatory for reseller settlements, partner payments and customer refunds.**
+
+This document describes both the implemented foundation and the proposed future design. A planned table or workflow must not be described as implemented until its migration, backend service, authorization checks and tests have actually been completed.

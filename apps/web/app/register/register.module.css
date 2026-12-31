@@ -1,0 +1,486 @@
+
+.page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  background: #f7f8fc;
+  color: #172033;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.visualPanel {
+  min-height: 100vh;
+  padding: 42px 8%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  position: relative;
+  color: #ffffff;
+  background:
+    radial-gradient(ellipse at 15% 15%, rgba(56, 189, 248, 0.24), transparent 38%),
+    radial-gradient(ellipse at 90% 85%, rgba(139, 92, 246, 0.3), transparent 40%),
+    linear-gradient(145deg, #101c3c 0%, #172c57 48%, #10172f 100%);
+}
+
+.visualPanel::before,
+.visualPanel::after {
+  content: "";
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.visualPanel::before {
+  width: 440px;
+  height: 440px;
+  right: -190px;
+  top: 15%;
+  box-shadow:
+    0 0 0 35px rgba(255, 255, 255, 0.025),
+    0 0 0 70px rgba(255, 255, 255, 0.02);
+}
+
+.visualPanel::after {
+  width: 280px;
+  height: 280px;
+  left: -170px;
+  bottom: 8%;
+  box-shadow: 0 0 0 35px rgba(255, 255, 255, 0.025);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  position: relative;
+  z-index: 1;
+}
+
+.brandMark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #42d6c5, #2e91d8);
+  color: #102341;
+  font-size: 23px;
+  font-weight: 900;
+  box-shadow: 0 8px 25px rgba(46, 145, 216, 0.28);
+}
+
+.visualContent {
+  max-width: 570px;
+  margin: 70px auto;
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow {
+  display: inline-block;
+  color: #36cdbd;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2.2px;
+  margin-bottom: 22px;
+}
+
+.visualContent h1 {
+  margin: 0;
+  font-size: clamp(42px, 5vw, 66px);
+  line-height: 1.08;
+  letter-spacing: -3px;
+  font-weight: 800;
+}
+
+.visualContent h1 span {
+  color: #42d6c5;
+}
+
+.visualContent > p {
+  max-width: 430px;
+  margin-top: 25px;
+  color: #c0cbe0;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.visualFeatures {
+  display: grid;
+  gap: 15px;
+  margin-top: 42px;
+}
+
+.visualFeatures > div {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: #e4eaf5;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.featureIcon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(66, 214, 197, 0.4);
+  border-radius: 10px;
+  color: #42d6c5;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.visualFooter {
+  color: #8291ad;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.formPanel {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 55px 7%;
+  overflow-y: auto;
+}
+
+.formContainer {
+  width: 100%;
+  max-width: 490px;
+}
+
+.mobileBrand {
+  display: none;
+}
+
+.formHeading {
+  margin-bottom: 28px;
+}
+
+.formHeading h2 {
+  margin: 0;
+  color: #172033;
+  font-size: 36px;
+  letter-spacing: -1.5px;
+  font-weight: 800;
+}
+
+.formHeading p {
+  margin: 10px 0 0;
+  color: #7b8497;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.formHeading .eyebrow {
+  margin-bottom: 12px;
+  color: #159d94;
+}
+
+.accountSelector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.accountOption,
+.accountOptionActive {
+  padding: 17px;
+  border: 1px solid #e0e5ef;
+  border-radius: 13px;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.accountOption:hover,
+.accountOptionActive:hover {
+  transform: translateY(-2px);
+}
+
+.accountOptionActive {
+  border-color: #19b8aa;
+  background: #eafaf8;
+  box-shadow: 0 0 0 2px rgba(25, 184, 170, 0.08);
+}
+
+.optionTitle {
+  display: block;
+  color: #172033;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.optionDescription {
+  display: block;
+  margin-top: 6px;
+  color: #7b8497;
+  font-size: 12px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field label {
+  color: #303a50;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.optional {
+  color: #929bad;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  border: 1px solid #e0e5ee;
+  border-radius: 10px;
+  outline: none;
+  background: #ffffff;
+  color: #172033;
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.field textarea {
+  min-height: 95px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: #a5adbb;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: #19b8aa;
+  box-shadow: 0 0 0 3px rgba(25, 184, 170, 0.1);
+}
+
+.field input:disabled,
+.field select:disabled,
+.field textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.resellerSection {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 4px;
+  padding-top: 23px;
+  border-top: 1px solid #e5e9f0;
+}
+
+.sectionHeading h3 {
+  margin: 0;
+  color: #172033;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.sectionHeading p {
+  margin: 7px 0 0;
+  color: #818a9c;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.fieldNote {
+  color: #c47b27;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.notice {
+  padding: 14px 15px;
+  border: 1px solid #ccece7;
+  border-radius: 10px;
+  background: #effbf9;
+  color: #267e76;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.errorMessage,
+.successMessage {
+  padding: 13px 15px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.errorMessage {
+  border: 1px solid #f1caca;
+  background: #fff2f2;
+  color: #b83232;
+}
+
+.successMessage {
+  border: 1px solid #bce9d4;
+  background: #effbf5;
+  color: #18794e;
+}
+
+.submitButton {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 3px;
+  padding: 13px 18px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(100deg, #159e98, #25bfae);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(21, 158, 152, 0.2);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.submitButton:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 25px rgba(21, 158, 152, 0.27);
+}
+
+.submitButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.submitButton span {
+  font-size: 19px;
+}
+
+.terms {
+  margin: 0;
+  color: #9aa2b1;
+  font-size: 10px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.loginPrompt {
+  margin: 25px 0 0;
+  color: #818a9c;
+  font-size: 12px;
+  text-align: center;
+}
+
+.loginPrompt a {
+  color: #159e98;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.loginPrompt a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: 0.8fr 1.2fr;
+  }
+
+  .visualPanel {
+    padding: 35px 7%;
+  }
+
+  .visualContent h1 {
+    font-size: 48px;
+  }
+
+  .formPanel {
+    padding: 45px 6%;
+  }
+}
+
+@media (max-width: 680px) {
+  .page {
+    display: block;
+  }
+
+  .visualPanel {
+    display: none;
+  }
+
+  .formPanel {
+    min-height: 100vh;
+    padding: 28px 20px 45px;
+  }
+
+  .formContainer {
+    max-width: 460px;
+  }
+
+  .mobileBrand {
+    display: block;
+    margin-bottom: 40px;
+  }
+
+  .mobileBrand .brand {
+    color: #172033;
+  }
+
+  .formHeading h2 {
+    font-size: 31px;
+  }
+
+  .accountOption,
+  .accountOptionActive {
+    padding: 14px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accountOption,
+  .accountOptionActive,
+  .field input,
+  .field select,
+  .field textarea,
+  .submitButton {
+    transition: none;
+  }
+}

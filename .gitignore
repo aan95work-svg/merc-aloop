@@ -35,3 +35,19 @@ Thumbs.db
 # Local temporary files
 .tmp/
 tmp/
+
+# Backup files created during local development
+*.backup-*
+*.bak
+
+# Local diagnostic and temporary exports
+encoding-issues.txt
+MercaLoop-discovery-source.txt
+product-page-part.txt
+withdrawal-review-files.txt
+withdrawal-review-files.zip
+# All local backup copies
+*backup*
+
+# Local diagnostic script
+apps/api/check-reseller-stock.mjs

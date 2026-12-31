@@ -1,0 +1,653 @@
+
+@import "../dashboard/dashboard.css";
+.ml-admin-dashboard {
+  --dash-ink: #101713;
+  --dash-lime: #c8f169;
+  --dash-ivory: #f5f5ed;
+  --dash-muted: #879187;
+  --dash-border: rgba(24, 38, 28, 0.11);
+}
+
+.ml-admin-sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-right: 3px;
+}
+
+.ml-admin-nav-section .ml-sidebar-label {
+  margin-bottom: 10px;
+}
+
+.ml-admin-dashboard .ml-dashboard-nav {
+  display: grid;
+  gap: 5px;
+}
+
+.ml-admin-dashboard .ml-nav-main {
+  min-height: 42px;
+  font-size: 12px;
+}
+
+.ml-admin-dashboard .ml-sidebar-bottom {
+  padding-top: 15px;
+}
+
+/* Welcome banner */
+
+.ml-admin-welcome {
+  min-height: 235px;
+  padding: 35px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  overflow: hidden;
+  position: relative;
+  border-radius: 17px;
+  color: white;
+  background:
+    radial-gradient(circle at 80% 30%, rgba(200, 241, 105, .13), transparent 30%),
+    linear-gradient(115deg, #101713, #263c2c);
+}
+
+.ml-admin-welcome > div:first-child {
+  max-width: 550px;
+  position: relative;
+  z-index: 1;
+}
+
+.ml-admin-welcome h2 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -1.8px;
+}
+
+.ml-admin-welcome h2 span {
+  color: var(--dash-lime);
+}
+
+.ml-admin-welcome p {
+  max-width: 440px;
+  color: #c0cbbd;
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 14px 0 0;
+}
+
+.ml-admin-decoration {
+  width: 150px;
+  height: 150px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(200, 241, 105, .35);
+  border-radius: 38px;
+  background: rgba(200, 241, 105, .1);
+  color: var(--dash-lime);
+  font-size: 88px;
+  font-weight: 900;
+  transform: rotate(-10deg);
+  box-shadow: 0 0 70px rgba(200, 241, 105, .08);
+}
+
+/* Dashboard queues */
+
+.ml-admin-queue-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.ml-admin-queue-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 18px;
+  border: 1px solid var(--dash-border);
+  border-radius: 12px;
+  background: white;
+  color: var(--dash-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.ml-admin-queue-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(120, 155, 75, .4);
+  box-shadow: 0 10px 24px rgba(16, 23, 19, .05);
+}
+
+.ml-admin-queue-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #edf3e3;
+  color: #617c3c;
+  font-size: 18px;
+}
+
+.ml-admin-queue-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.ml-admin-queue-copy strong {
+  display: block;
+  font-size: 12px;
+}
+
+.ml-admin-queue-copy small {
+  display: block;
+  margin-top: 5px;
+  color: #879187;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.ml-admin-queue-arrow {
+  color: #81916f;
+  font-size: 18px;
+}
+
+/* Placeholder */
+
+.ml-admin-placeholder {
+  min-height: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 35px;
+  border: 1px solid var(--dash-border);
+  border-radius: 14px;
+  background: white;
+  text-align: center;
+}
+
+.ml-admin-placeholder-icon {
+  width: 55px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  margin: 20px 0 10px;
+  border-radius: 15px;
+  background: #edf3e3;
+  color: #617c3c;
+  font-size: 27px;
+}
+
+.ml-admin-placeholder h2 {
+  margin: 8px 0;
+  font-size: 22px;
+}
+
+.ml-admin-placeholder p {
+  max-width: 420px;
+  color: #879187;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.ml-admin-placeholder .ml-coming-label {
+  margin-top: 10px;
+}
+
+/* Reseller application management */
+
+.ml-admin-dashboard .ml-dashboard-content > section {
+  min-width: 0;
+}
+
+.ml-admin-dashboard .ml-section-heading {
+  margin-bottom: 18px;
+}
+
+.ml-admin-dashboard .ml-section-heading h2 {
+  margin: 5px 0 0;
+}
+
+.ml-admin-dashboard .ml-stat-card {
+  min-width: 0;
+  border: 1px solid var(--dash-border);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--dash-ink);
+  box-shadow: 0 4px 15px rgba(16, 23, 19, .025);
+}
+
+.ml-admin-dashboard .ml-stat-card > div:first-child {
+  min-width: 0;
+}
+
+.ml-admin-dashboard .ml-stat-card strong {
+  overflow-wrap: anywhere;
+}
+
+.ml-admin-dashboard .ml-stat-card p {
+  color: #657166;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.ml-admin-dashboard .ml-stat-card small {
+  display: block;
+  color: #879187;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .45px;
+}
+
+.ml-admin-dashboard .ml-stat-card small + p {
+  margin: 5px 0 0;
+  color: var(--dash-ink);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.ml-admin-dashboard .ml-coming-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 7px 11px;
+  border-radius: 30px;
+  background: #edf3e3;
+  color: #587239;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.ml-admin-dashboard .ml-nav-main:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.ml-admin-dashboard .ml-nav-main.active {
+  background: var(--dash-lime);
+  color: var(--dash-ink);
+  border-color: transparent;
+}
+
+.ml-admin-dashboard .ml-stat-card button.ml-nav-main {
+  min-width: 105px;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.ml-admin-dashboard .ml-stat-card button.ml-nav-main:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.ml-admin-dashboard [role="alert"],
+.ml-admin-dashboard [role="status"] {
+  padding: 12px 15px;
+  border-radius: 9px;
+  background: white;
+  border: 1px solid var(--dash-border);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ml-admin-dashboard [role="alert"] {
+  background: #fff1f0;
+  border-color: #f3c8c4;
+}
+
+.ml-admin-dashboard [role="status"] {
+  background: #f0f7e8;
+  border-color: #d6e7c0;
+}
+
+/* Application information layout */
+
+.ml-admin-dashboard .ml-stat-card > div[style*="grid-template-columns"] {
+  align-items: start;
+}
+
+.ml-admin-dashboard .ml-stat-card > div[style*="justify-content: space-between"] {
+  align-items: flex-start;
+}
+
+.ml-admin-dashboard .ml-stat-card > div[style*="margin-top: 14px"] {
+  padding-top: 13px;
+  border-top: 1px solid var(--dash-border);
+}
+
+.ml-admin-dashboard .ml-stat-card > div[style*="margin-top: 18px"] {
+  padding-top: 15px;
+  border-top: 1px solid var(--dash-border);
+}
+
+.ml-admin-dashboard .ml-stat-card > div[style*="margin-top: 20px"] {
+  padding-top: 15px;
+  border-top: 1px solid var(--dash-border);
+}
+
+/* Buttons and interaction */
+
+.ml-admin-dashboard button {
+  font-family: inherit;
+}
+
+.ml-admin-dashboard button:focus-visible {
+  outline: 3px solid rgba(126, 163, 75, .45);
+  outline-offset: 3px;
+}
+
+.ml-admin-dashboard .ml-admin-queue-card:focus-visible {
+  outline-offset: 3px;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+  .ml-admin-sidebar-scroll {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: visible;
+    gap: 8px;
+    padding: 12px 0 5px;
+  }
+
+  .ml-admin-nav-section {
+    flex: 0 0 auto;
+  }
+
+  .ml-admin-nav-section .ml-sidebar-label {
+    display: none;
+  }
+
+  .ml-admin-dashboard .ml-dashboard-nav {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .ml-admin-dashboard .ml-nav-main {
+    width: auto;
+    min-width: 125px;
+    min-height: 38px;
+    white-space: nowrap;
+    font-size: 10px;
+  }
+
+  .ml-admin-dashboard .ml-sidebar-bottom {
+    padding-top: 5px;
+  }
+
+  .ml-admin-welcome {
+    min-height: 205px;
+    padding: 25px 20px;
+  }
+
+  .ml-admin-welcome h2 {
+    font-size: 29px;
+  }
+
+  .ml-admin-decoration {
+    position: absolute;
+    right: -35px;
+    opacity: .18;
+    transform: rotate(-10deg) scale(.8);
+  }
+
+  .ml-admin-queue-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .ml-admin-queue-card {
+    padding: 15px;
+  }
+
+  .ml-admin-placeholder {
+    min-height: 300px;
+    padding: 22px;
+  }
+
+  .ml-admin-dashboard .ml-stat-card {
+    padding: 17px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .ml-admin-welcome {
+    padding: 22px 16px;
+  }
+
+  .ml-admin-welcome h2 {
+    font-size: 26px;
+  }
+
+  .ml-admin-welcome p {
+    font-size: 10px;
+  }
+
+  .ml-admin-queue-card {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .ml-admin-dashboard .ml-stat-card button.ml-nav-main {
+    min-width: 90px;
+    padding: 9px 12px;
+  }
+}
+
+/* MERCALOOP ACCESSIBILITY: ADMIN WITHDRAWALS */
+.ml-admin-dashboard .ml-admin-section {
+  color: #172119;
+}
+
+.ml-admin-dashboard .ml-admin-section p {
+  line-height: 1.65;
+}
+
+.ml-admin-dashboard .ml-admin-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0;
+  color: #344536;
+  font-weight: 700;
+}
+
+.ml-admin-dashboard .ml-admin-filter-row select,
+.ml-admin-dashboard .ml-admin-withdrawal-actions input,
+.ml-admin-dashboard .ml-admin-withdrawal-actions textarea {
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #899889;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #172119;
+  font: inherit;
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-card {
+  padding: 20px;
+  border: 1px solid #c4cec0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #172119;
+  box-shadow: 0 5px 18px rgba(16, 23, 19, 0.05);
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #dce3d9;
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-heading strong {
+  color: #172119;
+  font-size: 15px;
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-heading p {
+  margin: 5px 0 0;
+  color: #59665a;
+  font-size: 12px;
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-status {
+  display: inline-block;
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #edf3e3;
+  color: #354d24;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-details {
+  display: grid;
+  gap: 8px;
+  padding: 15px 0;
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-details p {
+  margin: 0;
+  color: #344536;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-details strong {
+  color: #172119;
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-actions {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #dce3d9;
+}
+
+.ml-admin-dashboard .ml-admin-withdrawal-actions textarea {
+  min-height: 75px;
+  resize: vertical;
+}
+
+.ml-admin-dashboard .ml-admin-error {
+  padding: 12px 14px;
+  border: 1px solid #e2b8b2;
+  border-radius: 8px;
+  background: #fff1ef;
+  color: #8e2f26;
+  font-weight: 700;
+}
+
+.ml-admin-dashboard .ml-admin-success {
+  padding: 12px 14px;
+  border: 1px solid #a9c68b;
+  border-radius: 8px;
+  background: #edf6e5;
+  color: #315326;
+  font-weight: 700;
+}
+
+
+/* MercaLoop admin customer support */
+.ml-support-page { display: flex; flex-direction: column; gap: 20px; }
+.ml-support-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ml-support-heading h1 { margin: 6px 0; color: #101713; font-size: 27px; font-weight: 700; }
+.ml-support-heading p { margin: 0; color: #72796f; font-size: 13px; }
+.ml-support-refresh, .ml-support-status-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #dfe4d8; border-radius: 9px; padding: 10px 13px; background: #fff; color: #263126; font-size: 12px; font-weight: 650; cursor: pointer; }
+.ml-support-refresh:disabled, .ml-support-status-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.ml-support-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ml-support-summary > div { display: flex; flex-direction: column; gap: 8px; border: 1px solid #e6e9e1; border-radius: 12px; padding: 16px; background: #fff; }
+.ml-support-summary span { color: #7b8277; font-size: 11px; }
+.ml-support-summary strong { color: #101713; font-size: 25px; }
+.ml-support-error, .ml-support-success { border-radius: 9px; padding: 12px 14px; font-size: 13px; }
+.ml-support-error { background: #fff0ed; color: #a63d2e; }
+.ml-support-success { background: #eff8e7; color: #42632c; }
+.ml-support-layout { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); min-height: 590px; overflow: hidden; border: 1px solid #e3e7de; border-radius: 14px; background: #fff; }
+.ml-support-list { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid #e7eae3; }
+.ml-support-list-heading { display: flex; justify-content: space-between; align-items: center; padding: 18px 17px 12px; }
+.ml-support-list-heading h2, .ml-support-chat-header h2 { margin: 0; color: #172019; font-size: 16px; font-weight: 700; }
+.ml-support-list-heading > span { border-radius: 20px; padding: 3px 8px; background: #f0f3eb; color: #526047; font-size: 11px; }
+.ml-support-filters { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 13px 13px; border-bottom: 1px solid #edf0e9; }
+.ml-support-filters button { border: 0; border-radius: 20px; padding: 7px 9px; background: transparent; color: #6f776c; font-size: 10px; cursor: pointer; }
+.ml-support-filters button.active { background: #edf5df; color: #40582d; font-weight: 700; }
+.ml-support-conversation-list { overflow-y: auto; max-height: 650px; }
+.ml-support-conversation { display: flex; width: 100%; flex-direction: column; gap: 7px; border: 0; border-bottom: 1px solid #edf0e9; padding: 14px 15px; background: #fff; text-align: left; cursor: pointer; }
+.ml-support-conversation:hover, .ml-support-conversation.active { background: #f6f8f1; }
+.ml-support-conversation.active { box-shadow: inset 3px 0 #a5c65f; }
+.ml-support-conversation-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ml-support-conversation-top > strong { overflow: hidden; color: #1b251d; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.ml-support-status { flex-shrink: 0; border-radius: 20px; padding: 4px 7px; font-size: 9px; font-weight: 650; }
+.ml-support-status.open { background: #edf2ff; color: #4965a3; }
+.ml-support-status.pending { background: #fff3df; color: #98631b; }
+.ml-support-status.resolved { background: #edf5e8; color: #567442; }
+.ml-support-subject { color: #303b30; font-size: 11px; font-weight: 650; }
+.ml-support-preview { overflow: hidden; color: #7a8177; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.ml-support-meta { color: #92988f; font-size: 9px; }
+.ml-support-chat { display: flex; min-width: 0; flex-direction: column; }
+.ml-support-chat-header { display: flex; align-items: center; justify-content: space-between; gap: 15px; border-bottom: 1px solid #e9ece5; padding: 18px 20px; }
+.ml-support-chat-header h2 { margin: 5px 0; }
+.ml-support-chat-header p { display: flex; align-items: center; gap: 5px; margin: 0; color: #7c8478; font-size: 10px; }
+.ml-support-messages { display: flex; flex: 1; min-height: 300px; max-height: 520px; flex-direction: column; gap: 13px; overflow-y: auto; padding: 20px; background: #fafbf8; }
+.ml-support-message { display: flex; width: 100%; }
+.ml-support-message.admin { justify-content: flex-end; }
+.ml-support-message-bubble { max-width: min(78%, 560px); border: 1px solid #e6e9e2; border-radius: 12px 12px 12px 3px; padding: 11px 13px; background: #fff; }
+.ml-support-message.admin .ml-support-message-bubble { border-color: #dce8c8; border-radius: 12px 12px 3px 12px; background: #f0f6e7; }
+.ml-support-message-bubble p { margin: 0; color: #273027; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ml-support-message-bubble time { display: block; margin-top: 7px; color: #92988f; font-size: 9px; }
+.ml-support-composer { display: flex; flex-direction: column; gap: 9px; border-top: 1px solid #e9ece5; padding: 14px 18px; }
+.ml-support-composer textarea { width: 100%; resize: vertical; border: 1px solid #dfe4d9; border-radius: 9px; padding: 11px; color: #1b251d; font: inherit; font-size: 12px; outline: none; }
+.ml-support-composer textarea:focus { border-color: #a7c66d; }
+.ml-support-composer > div { display: flex; align-items: center; justify-content: space-between; }
+.ml-support-composer > div > span { color: #92988f; font-size: 10px; }
+.ml-support-composer button { display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 8px; padding: 10px 14px; background: #c8f169; color: #172019; font-size: 11px; font-weight: 750; cursor: pointer; }
+.ml-support-composer button:disabled { opacity: .55; cursor: not-allowed; }
+.ml-support-resolved-note { border-top: 1px solid #e9ece5; padding: 17px; background: #f7f9f3; color: #687460; font-size: 12px; text-align: center; }
+.ml-support-empty { display: flex; min-height: 120px; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 20px; color: #92988f; font-size: 11px; text-align: center; }
+.ml-support-empty strong { color: #526047; font-size: 12px; }
+.ml-support-chat-empty { flex: 1; min-height: 400px; }
+@media (max-width: 900px) {
+  .ml-support-layout { grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); }
+  .ml-support-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+  .ml-support-heading { align-items: flex-start; }
+  .ml-support-layout { grid-template-columns: 1fr; }
+  .ml-support-list { border-right: 0; border-bottom: 1px solid #e7eae3; }
+  .ml-support-conversation-list { max-height: 300px; }
+  .ml-support-messages { min-height: 260px; }
+  .ml-support-chat-header { align-items: flex-start; }
+}
